@@ -1,0 +1,3 @@
+gateway:
+  name: gateway_name-here
+  git: gateway_git-here

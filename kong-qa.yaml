@@ -1,0 +1,39 @@
+_format_version: "2.1"
+# _info:
+#   select_tags:
+#     - services_name_here-verson_here-proxy
+services:
+- name: services_name_here-verson_here-proxy
+  url: https://backendurlehere
+  plugins:
+  - name: oneapi
+    config:
+      api_version_shortname: api_version_shortname_here
+      authentication:
+        authentication_type: oauth
+        oauth: 
+          introspection_uri: https://sso-int.daimler.com/as/introspect.oauth2
+          client_id: client_id_here
+          client_secret: client_secret_here
+      # upstream_auth:
+      #   basic_auth:
+      #     username: username_here
+      #     password: password_here
+      #   jwt:
+      #     hs256_sign_secret: your-256-bit-secret
+      #     aud: httpbin-backend
+      #     iss: kong-gateway
+      #     claims:
+      #       - application_id
+      #       - client_id
+      #       - access_token
+      #       - custom_client_identification
+      #       - sub
+      #       - client_id
+  routes:
+  - name: services_name_here-verson_here-proxy-allroutes
+    request_buffering: false
+    response_buffering: false
+    strip_path: true
+    paths:
+     ["/api_name_here/version_here"]
