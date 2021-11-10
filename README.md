@@ -1,17 +1,19 @@
 # Product Name
 
-Domain: Daimler L1 Domain
-Product Name: Product Name
-Kong Gateway: Gateway Git Repo URL
+- **Domain:** Daimler L1 Domain
+- **Product Name:** Product Name
+- **Kong Gateway:** Gateway Git Repo URL
 
-## Docker pull
+## Docker pull latest or any version
 
 ```
 docker pull registry.app.corpintra.net/oneapi/kong-oneapi:latest
 docker pull registry.app.corpintra.net/oneapi/kong-oneapi:2.5.0-1.0.0
 ```
 
-### Docker run kong
+### Docker run kong gateway locally
+
+This enables you to run the Kong Gateway locally. You can use the following command to run the gateway:
 
 ```ps1
 docker run --net kong-net --name kong `
