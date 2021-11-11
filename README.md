@@ -14,6 +14,13 @@ docker pull registry.app.corpintra.net/oneapi/kong-oneapi:2.5.0-1.0.0
 ### Docker run kong gateway locally
 
 This enables you to run the Kong Gateway locally. You can use the following command to run the gateway:
+#### create docker network
+
+```
+docker network create kong-net
+```
+
+#### create docker container
 
 ```ps1
 docker run --net kong-net --name kong `
