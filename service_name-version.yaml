@@ -1,0 +1,88 @@
+openapi: 3.0.1
+info:
+  title: Service Name Here
+  description: Service Name Here
+  contact:
+    name: Support Team
+    email: support@email.com
+  version: 1.0.0
+servers:
+  - url: /service_name-service/v1
+paths:
+  /customer/details:
+    get:
+      summary: To get details from Salesforce
+      description: To get details from Salesforce  by passing oneTrustId or emailId
+      operationId: retriveDetails
+      tags:
+        - Customer
+      parameters:
+        - name: oneTrustReqId
+          in: query
+          description: One Trust Req Id
+          schema:
+            type: string
+        - name: emailID
+          in: query
+          description: email Id
+          schema:
+            type: string
+      responses:
+        200:
+          description: 200 OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/retriveResponse'
+        400:
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/error'
+        500:
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/error'
+components:
+  schemas:
+    retriveResponse:
+      type: object
+      properties:
+          firstName:
+            type: string
+          lastName:
+            type: string
+      description: "User Info"
+      example: |-
+        {
+          "firstName": "John",
+          "lastName": "Doe"
+        }
+    error:
+      type: object
+      properties:
+        code:
+          type: number
+        message:
+          type: string
+        Discription:
+          type: string
+      description: ""
+      example: |-
+        {
+            "code": 500,
+            "message": "INTERNAL SERVER ERROR",
+            "Discription": "INTERNAL SERVER ERROR"
+        }
+  securitySchemes:
+    gas-oidc:
+      type: oauth2
+      flows:
+        clientCredentials:
+          tokenUrl: https://sso-int.daimler.com/as/token.oauth2
+          scopes: {}
+security: 
+  - gas-oidc: []
