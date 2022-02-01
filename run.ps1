@@ -31,7 +31,7 @@ $KONG_ONEAPI_GATEWAY_SECRET =  (Get-Variable -Name ('KONG_ONEAPI_GATEWAY_SECRET_
 Write-Output $KONG_ONEAPI_GATEWAY_KEY
 Write-Output $KONG_ONEAPI_GATEWAY_SECRET
 
-docker run --net kong-net --name kong `
+docker run --name kong `
   --env KONG_ONEAPI_CONFIG_ENCRYPTION=false `
   --env KONG_DATABASE=off `
   --env KONG_PLUGINS="bundled, oneapi" `
