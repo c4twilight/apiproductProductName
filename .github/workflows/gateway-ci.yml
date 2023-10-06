@@ -1,5 +1,9 @@
 name: ci
- 
+
+## Updated by: Michael Fischler
+## Updated on: 2023-September-28
+## Updated to use Node v16 (ActionsV3) and email updated as required by upcoming GHE Actions Runner v3 code changes
+
 on:
   push:
     branches: [ master,dev,qa ]
@@ -25,7 +29,7 @@ jobs:
 
     - name: checkout
       id: checkout
-      uses: actions/checkout@v2
+      uses: actions/checkout@v3
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         OWNER: ${{ github.repository_owner }}
@@ -45,8 +49,8 @@ jobs:
         else
           echo "branch is NOT MASTER"
         fi
-        echo "::set-output name=branch::$branch"
-        echo "::set-output name=mgwasEnv::$mgwasEnv"
+        echo "branch=$branch" >> $GITHUB_OUTPUT
+        echo "mgwasEnv=$mgwasEnv" >> $GITHUB_OUTPUT
 
     - name: debugInfo
       shell: bash
@@ -86,12 +90,12 @@ jobs:
       run: |
         gatewayRepo=`yq e '.gateway.git' gateway.yaml`
         echo $gatewayRepo
-        echo ::set-output name=gatewayRepo::"$gatewayRepo"
+        echo "gatewayRepo=$gatewayRepo" >> $GITHUB_OUTPUT
       env:
         GATEWAY_REPO: $gatewayRepo
 
     - name: checkoutGatewayRepo
-      uses: actions/checkout@v2
+      uses: actions/checkout@v3
       with:
           repository: ${{ steps.get-gateway-repo.outputs.gatewayRepo }}
           path: konggateway
@@ -122,8 +126,5 @@ jobs:
         fi
       env:
         GITOPS_USERNAME: PID91BC
-        GITOPS_USER_EMAIL: pool-id.oneapi-devops@daimler.com
-
-
-
-
+        GITOPS_USER_EMAIL: pool-id.oneapi-devops@mercedes-benz.com
+        
