@@ -1,88 +1,118 @@
-openapi: 3.0.1
+openapi: 3.0.3
 info:
-  title: Service Name Here
-  description: Service Name Here
+  title: API Product Name
+  description: API contract for API Product Name v1.
   contact:
-    name: Support Team
-    email: support@email.com
+    name: API Product Team
+    email: team@example.com
   version: 1.0.0
+
 servers:
-  - url: /service_name-service/v1
+  - url: /api-product/v1
+
+tags:
+  - name: Health
+    description: Service health endpoints
+  - name: Resource
+    description: Business resource endpoints
+
 paths:
-  /customer/details:
+  /health:
     get:
-      summary: To get details from Salesforce
-      description: To get details from Salesforce  by passing oneTrustId or emailId
-      operationId: retriveDetails
-      tags:
-        - Customer
+      tags: [Health]
+      summary: Health check
+      operationId: getHealth
+      responses:
+        "200":
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+
+  /resources/{resourceId}:
+    get:
+      tags: [Resource]
+      summary: Fetch resource by id
+      operationId: getResourceById
       parameters:
-        - name: oneTrustReqId
-          in: query
-          description: One Trust Req Id
-          schema:
-            type: string
-        - name: emailID
-          in: query
-          description: email Id
+        - name: resourceId
+          in: path
+          required: true
           schema:
             type: string
       responses:
-        200:
-          description: 200 OK
+        "200":
+          description: Resource found
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/retriveResponse'
-        400:
-          description: Bad Request
+                $ref: "#/components/schemas/ResourceResponse"
+        "400":
+          description: Invalid request
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/error'
-        500:
-          description: Internal Server Error
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Resource not found
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/error'
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
 components:
-  schemas:
-    retriveResponse:
-      type: object
-      properties:
-          firstName:
-            type: string
-          lastName:
-            type: string
-      description: "User Info"
-      example: |-
-        {
-          "firstName": "John",
-          "lastName": "Doe"
-        }
-    error:
-      type: object
-      properties:
-        code:
-          type: number
-        message:
-          type: string
-        Discription:
-          type: string
-      description: ""
-      example: |-
-        {
-            "code": 500,
-            "message": "INTERNAL SERVER ERROR",
-            "Discription": "INTERNAL SERVER ERROR"
-        }
   securitySchemes:
-    gas-oidc:
+    oauth2ClientCredentials:
       type: oauth2
       flows:
         clientCredentials:
-          tokenUrl: https://sso-int.daimler.com/as/token.oauth2
+          tokenUrl: https://sso.example.com/as/token.oauth2
           scopes: {}
-security: 
-  - gas-oidc: []
+
+  schemas:
+    HealthResponse:
+      type: object
+      required: [status, timestamp]
+      properties:
+        status:
+          type: string
+          example: UP
+        timestamp:
+          type: string
+          format: date-time
+          example: "2026-03-10T12:00:00Z"
+
+    ResourceResponse:
+      type: object
+      required: [id, name]
+      properties:
+        id:
+          type: string
+          example: "abc123"
+        name:
+          type: string
+          example: "Example Resource"
+
+    ErrorResponse:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: integer
+          example: 500
+        message:
+          type: string
+          example: INTERNAL_SERVER_ERROR
+        description:
+          type: string
+          example: Unexpected server exception
+
+security:
+  - oauth2ClientCredentials: []

@@ -1,0 +1,13 @@
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+
+# Local secrets / env helpers
+.env
+.env.*
+
+# Temp output
+*.log
+*.tmp

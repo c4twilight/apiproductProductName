@@ -1,68 +1,62 @@
 _format_version: "2.1"
-# _info:
-#   select_tags:
-#     - services_name_here-verson_here-proxy
+_transform: true
+
 services:
-- name: services_name_here-verson_here-proxy
-  url: https://backendurlehere
-  plugins:
-  - name: oneapi
-    config:
-      api_version_shortname: api_version_shortname_here
-      environment: testing
-      authentication:
-        authentication_type: apikey #[apikey|oauth|oauth_jwt]
-        skip_on_preflight: false
-        apikey:
-          header_name: "x-api-key"
-#        oauth: 
-#          introspection_uri: https://sso-int.i.mercedes-benz.com/as/introspect.oauth2
-#          client_id: client_id_here
-#          client_secret: client_secret_here
-#          use_https_proxy: false
-#          access_token_passthrough: false
-#        oauth_jwt: 
-#          discovery_uri: discovery_uri_here
-#          client_id_claim: client_id_claim_here
-#          grace_period: 60
-#          use_https_proxy: false
-#          access_token_passthrough: false
-#          alg_whitelist:
-#            ["RS256", "RS512"]
-      upstream_auth:
-        basic_auth:
-          username: testuser
-          password: encrypted.ilU2V4ZloeriBGNVCdb
-        header:
-          name: testuser
-          secret: encrypted.ilU2V4ZloeriBGNVCdb
-        mtls:
-          key_base64: encrypted.ilU2V4ZloeriBGNVCdb
-          chain_base64: CHAINCERT
-          passphrase: encrypted.ilU2V4ZloeriBGNVCdb
-        jwt:
-          alg: HS256 #[HS256|RS256|HS512|RS256]
-          hs_sign_secret: encrypted.eAKsM/RaLF3l4eB30wv7hNUH
-          sign_key_base64: encrypted.eAKsM/RaLF3l4eB30wv7hNUH
-          aud: httpbin-backend
-          iss: kong-gateway
-          kid: rollover-key-id
-          exp: 120
-          claims:
-            - application_id
-            - client_id
-            - access_token
-            - custom_client_identification
-            - sub
-            - client_id
-      quota:
-        enabled: false
-        fault_tolerant: false
-        hide_client_headers: false
-  routes:
-  - name: services_name_here-verson_here-proxy-allroutes
-    request_buffering: false
-    response_buffering: false
-    strip_path: true
-    paths:
-      ["/api_name_here/version_here"]
+  - name: api-product-v1-proxy
+    host: backend.example.internal
+    port: 443
+    protocol: https
+    path: /
+    retries: 3
+    connect_timeout: 3000
+    read_timeout: 30000
+    write_timeout: 30000
+    tls_verify: true
+    tags:
+      - api-product-name
+      - env:qa
+      - managed-by:deck
+    plugins:
+      - name: oneapi
+        config:
+          api_version_shortname: api_shortname_v1
+          environment: testing
+          authentication:
+            authentication_type: apikey # [apikey|oauth|oauth_jwt]
+            skip_on_preflight: false
+            apikey:
+              header_name: x-api-key
+          upstream_auth:
+            basic_auth:
+              username: "${vault://oneapi/qa/upstream_basic_auth_username}"
+              password: "${vault://oneapi/qa/upstream_basic_auth_password}"
+          quota:
+            enabled: true
+            fault_tolerant: true
+            hide_client_headers: true
+      - name: request-size-limiting
+        config:
+          allowed_payload_size: 10
+          size_unit: megabytes
+          require_content_length: false
+      - name: response-transformer
+        config:
+          remove:
+            headers:
+              - Server
+              - X-Powered-By
+    routes:
+      - name: api-product-v1-route
+        paths:
+          - /api-product/v1
+        methods:
+          - GET
+          - POST
+          - PUT
+          - PATCH
+          - DELETE
+        strip_path: true
+        preserve_host: false
+        request_buffering: false
+        response_buffering: false
+        regex_priority: 0

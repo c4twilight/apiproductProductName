@@ -1,3 +1,7 @@
 gateway:
-  name: gateway_name-here
-  git: gateway_git-here
+  name: gateway-name-here
+  git: org-or-team/gateway-repo-name
+  owner: team-name
+  contact_email: team@example.com
+  product_name: api-product-name
+  api_shortname: api_shortname

@@ -1,130 +1,50 @@
-name: ci
-
-## Updated by: Michael Fischler
-## Updated on: 2023-September-28
-## Updated to use Node v16 (ActionsV3) and email updated as required by upcoming GHE Actions Runner v3 code changes
+name: Kong Gateway CI
 
 on:
   push:
-    branches: [ master,dev,qa ]
-  # pull_request:
-  #   branches: [ master,dev,qa ]
-  # Allows you to run this workflow manually from the Actions tab
+    branches: [master, qa, dev, main]
+  pull_request:
+    branches: [master, qa, dev, main]
   workflow_dispatch:
 
 jobs:
-
-  build:
-    env:
-      KONG_GATEWAY_PATH: ./konggateway
-
-    ## Needed for testing locally.
-    # runs-on: [ ubuntu-latest, self-hosted ]
-    runs-on: [ self-hosted, ndc-mgwas-gateway-runner  ]
-    defaults:
-      run:
-        shell: bash
-        working-directory: ./
+  validate:
+    name: Validate Kong configs and OpenAPI
+    runs-on: ubuntu-latest
     steps:
+      - name: Checkout
+        uses: actions/checkout@v4
 
-    - name: checkout
-      id: checkout
-      uses: actions/checkout@v3
-      env:
-        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        OWNER: ${{ github.repository_owner }}
-        REPO: ${{ github.repository }}
+      - name: Install yq
+        run: |
+          sudo wget -qO /usr/local/bin/yq https://github.com/mikefarah/yq/releases/download/v4.44.3/yq_linux_amd64
+          sudo chmod +x /usr/local/bin/yq
+          yq --version
 
-    - name: extractBranchName
-      id: extract-branch-name
-      shell: bash
-      run: |
-        branch=${GITHUB_REF#refs/heads/}
-        mgwasEnv=$branch
-        echo $branch
-        if [ $branch == 'master' ] 
-        then
-          echo "branch is MASTER"
-          mgwasEnv=prod
-        else
-          echo "branch is NOT MASTER"
-        fi
-        echo "branch=$branch" >> $GITHUB_OUTPUT
-        echo "mgwasEnv=$mgwasEnv" >> $GITHUB_OUTPUT
+      - name: Install decK
+        run: |
+          curl -sL https://github.com/kong/deck/releases/download/v1.39.0/deck_1.39.0_linux_amd64.tar.gz -o deck.tar.gz
+          tar -xzf deck.tar.gz deck
+          sudo mv deck /usr/local/bin/deck
+          deck version
 
-    - name: debugInfo
-      shell: bash
-      run: |
-        echo "::debug::Branch checked out is $GITHUB_REF"
-        echo " Branch Name is ${{ steps.extract-branch-name.outputs.branch }}"
-        echo " MGWaS Env is ${{ steps.extract-branch-name.outputs.mgwasEnv }}"
-        echo "OWNER is ${{ steps.checkout.env.OWNER }}"
-        echo "REPO is $GITHUB_REPOSITORY"
-        echo "ACTOR is $GITHUB_ACTOR"
-        echo "Home: ${HOME}"
-        echo "GITHUB_WORKFLOW: ${GITHUB_WORKFLOW}"
-        echo "GITHUB_ACTIONS: ${GITHUB_ACTIONS}"
-        echo "GITHUB_ACTOR: ${GITHUB_ACTOR}"
-        echo "GITHUB_REPOSITORY: ${GITHUB_REPOSITORY}"
-        echo "GITHUB_EVENT_NAME: ${GITHUB_EVENT_NAME}"
-        echo "GITHUB_WORKSPACE: ${GITHUB_WORKSPACE}"
-        echo "GITHUB_SHA: ${GITHUB_SHA}"
-        echo "GITHUB_REF: ${GITHUB_REF}"
-    
-    - name: yamlValidate
-      working-directory: .
-      shell: bash
-      run: |
-        yq e 'true' kong-${{ steps.extract-branch-name.outputs.mgwasEnv }}.yaml
+      - name: Validate gateway metadata
+        run: |
+          yq e 'has("gateway")' gateway.yaml
+          yq e '.gateway.name' gateway.yaml
+          yq e '.gateway.git' gateway.yaml
+          yq e '.gateway.owner' gateway.yaml
 
-    - name: deckValidate
-      working-directory: .
-      shell: bash
-      run: |
-        deck validate -s kong-${{ steps.extract-branch-name.outputs.mgwasEnv }}.yaml
-    
-    - name: getGatewayRepo
-      id: get-gateway-repo
-      working-directory: .
-      shell:  bash
-      run: |
-        gatewayRepo=`yq e '.gateway.git' gateway.yaml`
-        echo $gatewayRepo
-        echo "gatewayRepo=$gatewayRepo" >> $GITHUB_OUTPUT
-      env:
-        GATEWAY_REPO: $gatewayRepo
+      - name: Validate Kong declarative files
+        run: |
+          for f in kong-dev.yaml kong-qa.yaml kong-prod.yaml; do
+            echo "Validating $f"
+            yq e 'true' "$f"
+            deck validate -s "$f"
+          done
 
-    - name: checkoutGatewayRepo
-      uses: actions/checkout@v3
-      with:
-          repository: ${{ steps.get-gateway-repo.outputs.gatewayRepo }}
-          path: konggateway
-          ref: ${{ steps.extract-branch-name.outputs.branch }}
-          token: ${{ secrets.RUNNER_GIT_TOKEN }}
-    
-    - name: syncKongRoutes
-      shell: bash
-      run: |
-        /sync-kong-routes.sh ${{ env.KONG_GATEWAY_PATH }}/routes-${{ steps.extract-branch-name.outputs.mgwasEnv }}.yaml kong-${{ steps.extract-branch-name.outputs.mgwasEnv }}.yaml
-        cat "${{ env.KONG_GATEWAY_PATH }}/routes-dev.yaml"
-        echo "env.GATEWAY_REPO is ${{ env.GATEWAY_REPO }}"
-        echo "..... ${{ steps.get-gateway-repo.env.GATEWAY_REPO }}"
-    
-    - name: commitGatewayRepo
-      working-directory: ${{ env.KONG_GATEWAY_PATH }}
-      shell: bash
-      run: |
-        git config user.name "${{ env.GITOPS_USERNAME }}"
-        git config user.email "${{ env.GITOPS_USER_EMAIL }}"
-        if [[ `git status --porcelain` ]]; then
-          echo "Changes found in the Gateway repo after Sync. Commiting now."
-          git add *
-          git commit -m "syncKongRoutes from ${GITHUB_REPOSITORY} gateway-ci workflow"
-          git push
-        else
-         echo "No Changes found in the Gateway repo after Sync."
-        fi
-      env:
-        GITOPS_USERNAME: PID91BC
-        GITOPS_USER_EMAIL: pool-id.oneapi-devops@mercedes-benz.com
-        
+      - name: Validate OpenAPI file syntax
+        run: |
+          yq e '.openapi' service_name-version.yaml
+          yq e '.info.title' service_name-version.yaml
+          yq e '.paths' service_name-version.yaml
